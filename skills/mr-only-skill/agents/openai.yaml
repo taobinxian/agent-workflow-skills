@@ -1,0 +1,4 @@
+interface:
+  display_name: "MR-ONLY-SKILL"
+  short_description: "Commit, create MR, and merge only"
+  default_prompt: "Use $mr-only-skill to commit the current change, create an MR, and merge it without deploying."

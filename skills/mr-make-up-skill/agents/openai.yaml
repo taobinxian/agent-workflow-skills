@@ -1,0 +1,4 @@
+interface:
+  display_name: "MR-MAKE-UP-SKILL"
+  short_description: "MR flow with local make up"
+  default_prompt: "Use $mr-make-up-skill to run tests, make up locally, then commit, create, and merge an MR."

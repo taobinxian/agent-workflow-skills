@@ -1,0 +1,4 @@
+interface:
+  display_name: "MR-DEPLOY-SKILL"
+  short_description: "MR flow plus server make deploy"
+  default_prompt: "Use $mr-deploy-skill to commit the current change, create and merge an MR, then run make deploy."
