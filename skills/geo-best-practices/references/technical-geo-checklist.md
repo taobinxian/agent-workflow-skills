@@ -25,9 +25,10 @@ Explicitly permit search-oriented AI crawlers alongside `*` in `robots.txt`:
 - **`/llms-full.txt`**: Single self-contained Markdown reference containing architecture/formats table, deterministic rules/specs, verified benchmark table with sample size & date, and all canonical URLs.
 
 ## 5. Structured Data (JSON-LD)
-- Homepage: `SoftwareApplication` + `FAQPage` matching visible on-page FAQ text 1:1.
-- Tool pages: `SoftwareApplication` + `FAQPage`.
-- Guides & specs: `Article` or `TechArticle` + `FAQPage`.
+- Tool / SaaS Homepage: `SoftwareApplication` + `FAQPage` matching visible on-page FAQ text 1:1.
+- Personal / Brand Homepage: `WebSite` + `Person` (with `sameAs` links to GitHub/social profiles).
+- Tool subpages: `SoftwareApplication` + `FAQPage`.
+- Guides, benchmarks & specs: `Article` or `TechArticle` + `FAQPage`.
 - Always include `datePublished`, `dateModified` (ISO date), `softwareVersion` (for tools), `author`/`publisher`, and `sameAs` (linking public GitHub repos/docs).
 
 ## 6. Search Engine Submission

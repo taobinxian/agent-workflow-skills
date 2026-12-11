@@ -24,6 +24,7 @@ AI_SEARCH_BOTS = (
     "Claude-SearchBot",
     "ClaudeBot",
     "Google-Extended",
+    "Applebot",
 )
 
 
@@ -42,7 +43,7 @@ def extract_ld_nodes(obj: object) -> list[dict]:
 
 
 def parse_robots_ai_bots(robots_txt: str) -> tuple[list[str], list[str]]:
-    """Return (explicitly_allowed_bots, explicitly_blocked_bots)."""
+    """Return (allowed_bots, blocked_bots), falling back to User-agent: * if present."""
     groups: list[tuple[list[str], list[tuple[str, str]]]] = []
     agents: list[str] = []
     rules: list[tuple[str, str]] = []
@@ -67,22 +68,21 @@ def parse_robots_ai_bots(robots_txt: str) -> tuple[list[str], list[str]]:
     if agents or rules:
         groups.append((agents, rules))
 
+    wildcard_rules = [r for grp_agents, grp_rules in groups if "*" in grp_agents for r in grp_rules]
     allowed: list[str] = []
     blocked: list[str] = []
     for bot in AI_SEARCH_BOTS:
         bot_low = bot.lower()
-        matching_rules: list[tuple[str, str]] = []
-        for grp_agents, grp_rules in groups:
-            if any(a.lower() == bot_low for a in grp_agents):
-                matching_rules.extend(grp_rules)
-        if not matching_rules:
+        specific = [r for grp_agents, grp_rules in groups if any(a.lower() == bot_low for a in grp_agents) for r in grp_rules]
+        effective = specific or wildcard_rules
+        if not effective:
             continue
-        if any(kind == "disallow" and path == "/" for kind, path in matching_rules) and not any(
-            kind == "allow" and path == "/" for kind, path in matching_rules
+        if any(kind == "disallow" and path == "/" for kind, path in effective) and not any(
+            kind == "allow" and path == "/" for kind, path in effective
         ):
             blocked.append(bot)
-        elif any(kind == "allow" for kind, _ in matching_rules) or not any(
-            kind == "disallow" and path == "/" for kind, path in matching_rules
+        elif any(kind == "allow" for kind, _ in effective) or not any(
+            kind == "disallow" and path == "/" for kind, path in effective
         ):
             allowed.append(bot)
     return allowed, blocked
@@ -159,8 +159,8 @@ class HeadAndMetaParser(html.parser.HTMLParser):
                 self.text_len += len(stripped)
 
 
-def fetch_text(url: str, timeout: int = 10) -> tuple[int, str]:
-    req = urllib.request.Request(url, headers={"User-Agent": "geo-best-practices-audit/1.0"})
+def fetch_text(url: str, timeout: int = 10, user_agent: str = "geo-best-practices-audit/1.0") -> tuple[int, str]:
+    req = urllib.request.Request(url, headers={"User-Agent": user_agent})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return resp.status, resp.read().decode("utf-8", errors="replace")
@@ -168,6 +168,21 @@ def fetch_text(url: str, timeout: int = 10) -> tuple[int, str]:
         return exc.code, ""
     except Exception:
         return 0, ""
+
+
+def probe_ai_bot_waf(base_url: str) -> dict[str, int]:
+    """Check whether CDN/WAF returns 403/429 to key AI search bot User-Agents."""
+    results: dict[str, int] = {}
+    for bot in ("OAI-SearchBot", "PerplexityBot", "Claude-SearchBot"):
+        req = urllib.request.Request(base_url, method="HEAD", headers={"User-Agent": bot})
+        try:
+            with urllib.request.urlopen(req, timeout=6) as resp:
+                results[bot] = resp.status
+        except urllib.error.HTTPError as exc:
+            results[bot] = exc.code
+        except Exception:
+            results[bot] = 0
+    return results
 
 
 def read_target(target: str, rel_path: str) -> tuple[int, str]:
@@ -256,11 +271,21 @@ def audit_target(target: str) -> dict:
     )
     add_check(
         "ROBOTS_AI_CRAWLERS",
-        status_robots == 200 and len(allowed_ai_bots) >= 3 and not blocked_ai_bots,
+        status_robots == 200 and len(allowed_ai_bots) >= 4 and not blocked_ai_bots,
         15,
         f"robots.txt HTTP {status_robots}; allowed={allowed_ai_bots}, blocked={blocked_ai_bots}",
-        "Ensure OAI-SearchBot, ChatGPT-User, PerplexityBot, Claude-SearchBot, ClaudeBot, and Google-Extended are allowed in robots.txt and not overridden by CDN managed rules.",
+        "Ensure OAI-SearchBot, ChatGPT-User, PerplexityBot, Claude-SearchBot, ClaudeBot, Google-Extended, and Applebot are allowed in robots.txt and not overridden by CDN managed rules.",
     )
+    if not is_local:
+        waf_statuses = probe_ai_bot_waf(target.rstrip("/") + "/")
+        waf_blocked = [bot for bot, code in waf_statuses.items() if code in (401, 403, 429)]
+        add_check(
+            "EDGE_AI_BOT_HTTP",
+            len(waf_blocked) == 0,
+            10,
+            f"Live AI User-Agent HEAD statuses={waf_statuses}",
+            "Disable CDN/WAF AI bot blocking rules (e.g. Cloudflare Bot Fight Mode / AI Crawl Control) returning 403 to search bots.",
+        )
     add_check(
         "SITEMAP_XML",
         status_sitemap == 200 and sitemap_urls >= 1,

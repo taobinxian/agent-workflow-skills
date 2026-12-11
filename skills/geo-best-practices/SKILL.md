@@ -19,18 +19,18 @@ Design and audit sites for **verifiable machine retrieval and third-party citati
 
 ## Script Usage
 
-Audit a live site or local static export (`out/` / `dist/`):
+Audit a live site or local static export (`out/` / `dist/`) from the skill directory (`<skill-dir>`):
 
 ```bash
-python3 scripts/geo_audit.py https://example.com/
-python3 scripts/geo_audit.py ./out --format json
+python3 <skill-dir>/scripts/geo_audit.py https://example.com/
+python3 <skill-dir>/scripts/geo_audit.py ./out --format json
 ```
 
-The script checks SSR visibility, `<link rel="canonical">`, `robots` meta tags, JSON-LD types (`SoftwareApplication`, `FAQPage`, `Article`, `TechArticle`, `dateModified`), `/robots.txt` AI search bots, `/sitemap.xml`, and `/llms.txt` + `/llms-full.txt` absolute URLs.
+The script checks SSR visibility, `<link rel="canonical">`, `robots` meta tags, JSON-LD types (`SoftwareApplication`, `FAQPage`, `Article`, `TechArticle`, `WebSite`, `Person`, `dateModified`), `/robots.txt` + live AI-bot HTTP probe, `/sitemap.xml`, and `/llms.txt` + `/llms-full.txt` absolute URLs.
 
 ## Hard Guardrails
 
 - **Never fabricate statistics**: Every benchmark metric, sample size, or reduction percentage must trace to a reproducible script and committed dataset with exact run date.
 - **Unify multi-domain mirrors**: Point secondary mirrors' `<link rel="canonical">` to the primary domain and add `noindex, follow` (or block indexing) so citation authority never splits.
-- **Preserve SSR English for global GEO**: Keep initial server HTML in the primary target language (e.g., English for overseas developer tools); switch secondary locales on the client without breaking hydration.
+- **Keep SSR language aligned with target search market**: For global dev tools, serve initial SSR HTML in English and switch secondary locales on the client without breaking hydration; for personal/regional sites, match initial SSR HTML to the primary audience language.
 - **Do not block search bots via edge WAF**: Explicitly check Cloudflare/CDN Bot Fight settings in addition to `robots.txt`.
