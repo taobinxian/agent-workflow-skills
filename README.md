@@ -11,6 +11,7 @@
 | `mr-only-skill` | 提交代码 → 创建 MR/PR → 评审合并标准流 |
 | `mr-make-up-skill` | 提交代码 → 创建/合并 MR → `make up` 本地容器部署流 |
 | `mr-deploy-skill` | 提交代码 → 创建/合并 MR → `make deploy` 服务发布流 |
+| `geo-best-practices` | 面向 ChatGPT Search / Perplexity / Claude / Gemini 的 GEO 诊断与落地流（含零依赖 `geo_audit.py`） |
 
 > 注：本合集为脱敏通用版，不内置任何私密 Token 或特定代码仓库硬编码信息。搭配 [`devrecap`](https://github.com/taobinxian/devrecap) 与 [`eval-prompt-loop`](https://github.com/taobinxian/eval-prompt-loop) 可覆盖完整个人研发闭环。
 
